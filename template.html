@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Vault — Dashboard</title>
+<style>
+  :root {
+    --bg:     #0d0f14;
+    --bg2:    #12151d;
+    --card:   #181c27;
+    --card2:  #1e2333;
+    --border: #2a3050;
+    --blue:   #3b82f6;
+    --cyan:   #06b6d4;
+    --green:  #22c55e;
+    --yellow: #eab308;
+    --orange: #f97316;
+    --pink:   #f472b6;
+    --purple: #a855f7;
+    --text:   #e2e8f0;
+    --muted:  #64748b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    padding: 28px 32px;
+  }
+
+  /* ── HEADER ── */
+  .header { text-align: center; margin-bottom: 28px; }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #1e2f5f, #1a2244);
+    border: 1px solid var(--blue);
+    border-radius: 99px;
+    padding: 5px 16px;
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .header h1 {
+    font-size: 2.6rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, #60a5fa, #22d3ee, #4ade80);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 4px;
+    margin-bottom: 6px;
+  }
+  .header p { color: var(--muted); font-size: 13px; }
+
+  /* ── TABS ── */
+  .tab-nav {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { border-color: var(--blue); color: var(--text); }
+  .tab-btn.active { background: linear-gradient(135deg, #1e3a5f, #1a2744); border-color: var(--blue); color: #60a5fa; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── STAT CARDS ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .stat-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--blue));
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .stat-value { font-size: 2rem; font-weight: 700; color: var(--text); line-height: 1; margin-bottom: 4px; }
+  .stat-sub { font-size: 11px; color: var(--muted); }
+  .stat-icon { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 2rem; opacity: 0.12; }
+
+  /* ── OBSESSION CARD ── */
+  .obsession-card {
+    background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(6,182,212,0.06));
+    border: 1px solid var(--blue);
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+  }
+  .obsession-card:hover { border-color: var(--cyan); }
+  .obsession-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: 99px;
+    padding: 3px 12px;
+    font-size: 10px;
+    color: #60a5fa;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .obsession-title { font-size: 1.6rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .obsession-meta { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .obsession-plays { font-size: 14px; font-weight: 600; color: var(--cyan); }
+
+  /* ── CHART CARDS ── */
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s;
+  }
+  .chart-card:hover { border-color: rgba(59,130,246,0.3); }
+  .chart-card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex-shrink: 0; }
+
+  /* ── SEARCH ── */
+  .search-input {
+    width: 100%;
+    padding: 10px 14px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    margin-bottom: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--blue); }
+  .search-input::placeholder { color: var(--muted); }
+
+  /* ── RANKED LIST ── */
+  .ranked-list { margin-bottom: 8px; }
+  .ranked-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .ranked-item:hover { border-color: var(--blue); transform: translateX(2px); }
+  .rank-num { font-size: 16px; font-weight: 700; color: var(--muted); min-width: 24px; text-align: right; }
+  .rank-1 .rank-num { color: var(--yellow); }
+  .rank-2 .rank-num { color: #94a3b8; }
+  .rank-3 .rank-num { color: var(--orange); }
+  .rank-medal { font-size: 15px; min-width: 20px; text-align: center; }
+  .rank-info { flex: 1; min-width: 0; }
+  .rank-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-plays { font-size: 16px; font-weight: 700; color: var(--cyan); white-space: nowrap; }
+  .artist-link { cursor: pointer; }
+  .artist-link:hover { color: #60a5fa; text-decoration: underline; }
+
+  /* ── BAR CHARTS ── */
+  .bar-chart { margin-bottom: 8px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .bar-label {
+    font-size: 12px; color: var(--text);
+    min-width: 140px; max-width: 140px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-align: right;
+  }
+  .bar-track { flex: 1; height: 10px; background: var(--card2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease; }
+  .bar-fill.pink   { background: linear-gradient(90deg, #be185d, var(--pink)); }
+  .bar-fill.cyan   { background: linear-gradient(90deg, #0e7490, var(--cyan)); }
+  .bar-fill.blue   { background: linear-gradient(90deg, #1d4ed8, var(--blue)); }
+  .bar-fill.purple { background: linear-gradient(90deg, #7e22ce, var(--purple)); }
+  .bar-fill.green  { background: linear-gradient(90deg, #15803d, var(--green)); }
+  .bar-fill.yellow { background: linear-gradient(90deg, #a16207, var(--yellow)); }
+  .bar-fill.teal   { background: linear-gradient(90deg, #0f766e, #2dd4bf); }
+  .bar-fill.orange { background: linear-gradient(90deg, #c2410c, var(--orange)); }
+  .bar-val { font-size: 13px; font-weight: 600; color: var(--muted); min-width: 56px; text-align: left; }
+
+  /* ── RATING DISTRIBUTION ── */
+  .rating-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .rating-stars { font-size: 13px; min-width: 80px; text-align: right; color: var(--yellow); letter-spacing: 1px; }
+  .rating-stars.unrated { color: var(--muted); font-size: 11px; }
+
+  /* ── PLAYLIST GRID ── */
+  .playlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .playlist-card {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .playlist-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+  .playlist-name { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .playlist-meta { display: flex; gap: 16px; margin-bottom: 10px; }
+  .playlist-meta-item { font-size: 12px; }
+  .playlist-meta-val { font-weight: 700; color: var(--cyan); }
+  .playlist-meta-lbl { color: var(--muted); }
+  .playlist-top { font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .playlist-top span { color: var(--text); }
+
+  /* ── GRID LAYOUTS ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    text-align: left; padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500;
+  }
+  .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(42,48,80,0.5); color: var(--text); }
+  .data-table tr:hover td { background: rgba(59,130,246,0.05); }
+  .data-table td.num { font-size: 15px; font-weight: 700; color: var(--cyan); }
+  .data-table td.pink-num { font-size: 15px; font-weight: 700; color: var(--pink); }
+  .data-table td.warn { color: var(--pink); font-weight: 700; }
+  .muted { color: var(--muted); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-card {
+    background: var(--card);
+    border: 1px solid var(--blue);
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 620px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; gap: 12px; }
+  .modal-title { font-size: 1.3rem; font-weight: 700; color: var(--text); }
+  .modal-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .modal-close {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--muted); cursor: pointer;
+    font-size: 18px; padding: 2px 10px; line-height: 1.6;
+    font-family: inherit; flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { border-color: var(--blue); color: var(--text); }
+
+  /* ── EMPTY STATE ── */
+  .empty { padding: 48px; text-align: center; color: var(--muted); font-size: 13px; letter-spacing: 1px; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── PRINT ── */
+  @media print {
+    body { background: white; color: #1e293b; padding: 16px; }
+    .tab-nav, .modal-overlay { display: none !important; }
+    .tab-content { display: block !important; break-inside: avoid; }
+    .chart-card, .stat-card, .obsession-card, .playlist-card, .ranked-item {
+      background: white; border: 1px solid #e2e8f0; color: #1e293b;
+      box-shadow: none; transform: none !important;
+    }
+    .stat-value, .rank-plays, .obsession-title { color: #1e293b; }
+    .stat-label, .rank-sub, .muted, .header p { color: #64748b; }
+    .bar-track { background: #f1f5f9; }
+    .data-table td, .data-table th { border-color: #e2e8f0; color: #1e293b; }
+    .header h1 { -webkit-text-fill-color: #1e293b; background: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-badge">🎵 Library Intelligence</div>
+  <h1>MUSIC VAULT</h1>
+  <p>Your listening history, visualized</p>
+</div>
+
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="overview">📊 Overview</button>
+  <button class="tab-btn" data-tab="artists">🎤 Artists</button>
+  <button class="tab-btn" data-tab="tracks">🎵 Tracks</button>
+  <button class="tab-btn" data-tab="genres">🎸 Genres &amp; Eras</button>
+  <button class="tab-btn" data-tab="fivestars">⭐ Five Stars</button>
+  <button class="tab-btn" data-tab="skipshame">😬 Skip Shame</button>
+  <button class="tab-btn" data-tab="playlists">📂 Playlists</button>
+  <button class="tab-btn" data-tab="unheard">🔇 Unheard</button>
+</nav>
+
+<!-- ===== OVERVIEW ===== -->
+<div id="tab-overview" class="tab-content active">
+  <div id="stat-grid" class="stat-grid"></div>
+  <div id="obsession-card"></div>
+  <div class="two-col">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--yellow)"></span> Rating Distribution</h3>
+      <div id="rating-chart"></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--green)"></span> Recently Added <span style="color:var(--muted);font-weight:400;font-size:12px"> — last 20 tracks</span></h3>
+      <div id="recently-added-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ARTISTS ===== -->
+<div id="tab-artists" class="tab-content">
+  <div class="two-col">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--pink)"></span> Top 15 Artists <span style="color:var(--muted);font-weight:400">by plays</span></h3>
+      <div id="artists-bar-chart" class="bar-chart"></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--purple)"></span> Top 10 Artists <span style="color:var(--muted);font-weight:400">by albums</span></h3>
+      <div id="artists-album-list" class="ranked-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TRACKS ===== -->
+<div id="tab-tracks" class="tab-content">
+  <div class="chart-card">
+    <h3><span class="dot" style="background:var(--cyan)"></span> Top 15 Tracks <span style="color:var(--muted);font-weight:400">by play count</span></h3>
+    <input class="search-input" id="tracks-search" type="text" placeholder="Search tracks…" oninput="filterTracks()">
+    <div id="tracks-list" class="ranked-list"></div>
+  </div>
+</div>
+
+<!-- ===== GENRES & ERAS ===== -->
+<div id="tab-genres" class="tab-content">
+  <div class="two-col">
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--cyan)"></span> Genres <span style="color:var(--muted);font-weight:400">by plays</span></h3>
+      <div id="genre-chart" class="bar-chart"></div>
+    </div>
+    <div class="chart-card">
+      <h3><span class="dot" style="background:var(--purple)"></span> Decades <span style="color:var(--muted);font-weight:400">play distribution</span></h3>
+      <div id="decade-chart" class="bar-chart"></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <h3><span class="dot" style="background:var(--green)"></span> Tracks Added <span style="color:var(--muted);font-weight:400">per year</span></h3>
+    <div id="year-chart" class="bar-chart"></div>
+  </div>
+</div>
+
+<!-- ===== FIVE STARS ===== -->
+<div id="tab-fivestars" class="tab-content">
+  <div class="chart-card">
+    <h3><span class="dot" style="background:var(--yellow)"></span> Five Star Tracks <span style="color:var(--muted);font-weight:400">sorted by plays</span></h3>
+    <input class="search-input" id="fivestars-search" type="text" placeholder="Search five-star tracks…" oninput="filterFiveStars()">
+    <div id="fivestars-content"></div>
+  </div>
+</div>
+
+<!-- ===== SKIP SHAME ===== -->
+<div id="tab-skipshame" class="tab-content">
+  <div class="chart-card">
+    <h3><span class="dot" style="background:var(--pink)"></span> Skip Hall of Shame <span style="color:var(--muted);font-weight:400">ranked by skip ratio</span></h3>
+    <input class="search-input" id="skipshame-search" type="text" placeholder="Search skip shame…" oninput="filterSkipShame()">
+    <div id="skipshame-content"></div>
+  </div>
+</div>
+
+<!-- ===== PLAYLISTS ===== -->
+<div id="tab-playlists" class="tab-content">
+  <div class="chart-card" style="margin-bottom:20px">
+    <h3><span class="dot" style="background:var(--blue)"></span> Your Playlists <span style="color:var(--muted);font-weight:400">sorted by total plays</span></h3>
+    <input class="search-input" id="playlists-search" type="text" placeholder="Search playlists…" oninput="filterPlaylists()">
+    <div id="playlists-grid" class="playlist-grid"></div>
+  </div>
+</div>
+
+<!-- ===== UNHEARD ===== -->
+<div id="tab-unheard" class="tab-content">
+  <div class="chart-card">
+    <h3><span class="dot" style="background:var(--muted)"></span> The Unheard <span style="color:var(--muted);font-weight:400">tracks with zero plays</span></h3>
+    <input class="search-input" id="unheard-search" type="text" placeholder="Search unheard tracks…" oninput="filterUnheard()">
+    <div id="unheard-content"></div>
+  </div>
+</div>
+
+<!-- ===== ARTIST MODAL ===== -->
+<div id="artist-modal" class="modal-overlay" onclick="handleModalClick(event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <div id="modal-artist-name" class="modal-title"></div>
+        <div id="modal-artist-sub" class="modal-sub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+const STATS = __STATS_JSON__;
+
+// ── Tab switching ────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function fmt(n) { return (n == null) ? '0' : n.toLocaleString(); }
+function fmtHours(h) { return h < 24 ? h.toFixed(1) + 'h' : (h / 24).toFixed(1) + 'd'; }
+function fmtMs(ms) {
+  const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+  return m + ':' + String(s % 60).padStart(2, '0');
+}
+function medal(i) { return ['🥇','🥈','🥉'][i] || ''; }
+function escape(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function stars(n) { return n === 0 ? 'Unrated' : '★'.repeat(n) + '☆'.repeat(5 - n); }
+
+function renderTrackTable(data) {
+  if (!data || !data.length) return '<div class="empty">No tracks found</div>';
+  let rows = data.map((t, i) => `<tr>
+    <td class="muted">${i+1}</td>
+    <td>${escape(t.name)}</td>
+    <td class="muted">${escape(t.artist)}</td>
+    <td class="muted">${escape(t.album)}</td>
+    <td class="num">${fmt(t.plays)}</td>
+    <td class="muted">${fmtMs(t.total_time_ms)}</td>
+  </tr>`).join('');
+  return `<table class="data-table">
+    <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Album</th><th>Plays</th><th>Dur</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ── Artist modal ─────────────────────────────────────────────────────────────
+function openArtistModal(artist) {
+  const tracks = (STATS.artist_tracks || {})[artist] || [];
+  const stat   = STATS.top_artists_by_plays.find(a => a.artist === artist);
+  document.getElementById('modal-artist-name').textContent = artist;
+  document.getElementById('modal-artist-sub').textContent =
+    stat ? `${fmt(stat.plays)} plays · ${stat.track_count} tracks` : '';
+  document.getElementById('modal-content').innerHTML = renderTrackTable(tracks);
+  document.getElementById('artist-modal').classList.add('open');
+}
+function closeModal() { document.getElementById('artist-modal').classList.remove('open'); }
+function handleModalClick(e) { if (e.target === e.currentTarget) closeModal(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ── Overview ─────────────────────────────────────────────────────────────────
+(function buildOverview() {
+  const s = STATS;
+  const cards = [
+    { label:'Total Tracks',     value: fmt(s.total_tracks),             sub:'in your library',      icon:'🎵', accent:'#3b82f6' },
+    { label:'Unique Artists',   value: fmt(s.unique_artists),           sub:'discovered',            icon:'🎤', accent:'#06b6d4' },
+    { label:'Unique Albums',    value: fmt(s.unique_albums),            sub:'collected',             icon:'💿', accent:'#a855f7' },
+    { label:'Total Plays',      value: fmt(s.total_play_count),         sub:'times listened',        icon:'▶️',  accent:'#f472b6' },
+    { label:'Played Time',      value: fmtHours(s.total_played_hours),  sub:'spent listening',       icon:'⏱️',  accent:'#22c55e' },
+    { label:'Library Duration', value: fmtHours(s.total_library_hours), sub:'of music owned',        icon:'📚', accent:'#eab308' },
+    { label:'Playlists',        value: fmt(s.playlists.length),         sub:'user playlists',        icon:'📂', accent:'#f97316' },
+    { label:'Unheard',          value: fmt(s.never_played.length),      sub:'zero plays',            icon:'🔇', accent:'#64748b' },
+  ];
+  const grid = document.getElementById('stat-grid');
+  cards.forEach(c => {
+    grid.innerHTML += `<div class="stat-card" style="--accent-color:${c.accent}">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value">${c.value}</div>
+      <div class="stat-sub">${c.sub}</div>
+      <div class="stat-icon">${c.icon}</div>
+    </div>`;
+  });
+
+  if (s.obsession) {
+    const o = s.obsession;
+    document.getElementById('obsession-card').innerHTML = `
+      <div class="obsession-card">
+        <div class="obsession-badge">🔥 Most Played Track</div>
+        <div class="obsession-title">${escape(o.name)}</div>
+        <div class="obsession-meta">${escape(o.artist)} — ${escape(o.album)}</div>
+        <div class="obsession-plays">${fmt(o.plays)} plays &nbsp;·&nbsp; ${fmtMs(o.total_time_ms)}</div>
+      </div>`;
+  }
+})();
+
+// ── Rating distribution ───────────────────────────────────────────────────────
+(function buildRatingChart() {
+  const data = STATS.rating_distribution;
+  if (!data || !data.length) { document.getElementById('rating-chart').innerHTML = '<div class="empty">No data</div>'; return; }
+  const max = Math.max(...data.map(d => d.count));
+  const colors = ['gray','orange','yellow','yellow','yellow','yellow'];
+  const labels = ['Unrated','★','★★','★★★','★★★★','★★★★★'];
+  let html = '';
+  data.forEach((d, i) => {
+    const pct = max > 0 ? (d.count / max * 100).toFixed(1) : 0;
+    const isUnrated = d.stars === 0;
+    html += `<div class="rating-row">
+      <div class="rating-stars${isUnrated ? ' unrated' : ''}">${labels[i]}</div>
+      <div class="bar-track" style="flex:1"><div class="bar-fill ${isUnrated ? 'blue' : 'yellow'}" style="width:${pct}%"></div></div>
+      <div class="bar-val">${fmt(d.count)}</div>
+    </div>`;
+  });
+  document.getElementById('rating-chart').innerHTML = html;
+})();
+
+// ── Recently added ───────────────────────────────────────────────────────────
+(function buildRecentlyAdded() {
+  const data = STATS.recently_added;
+  const el = document.getElementById('recently-added-list');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No data</div>'; return; }
+  let html = '';
+  data.forEach(t => {
+    html += `<div class="ranked-item" style="margin-bottom:5px">
+      <div class="rank-info">
+        <div class="rank-name">${escape(t.name)}</div>
+        <div class="rank-sub">${escape(t.artist)}</div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);white-space:nowrap">${fmt(t.plays)} plays</div>
+    </div>`;
+  });
+  el.innerHTML = html;
+})();
+
+// ── Artists by plays bar chart ───────────────────────────────────────────────
+(function buildArtistBars() {
+  const data = STATS.top_artists_by_plays;
+  if (!data || !data.length) { document.getElementById('artists-bar-chart').innerHTML = '<div class="empty">No data</div>'; return; }
+  const max = data[0].plays;
+  let html = '';
+  data.forEach(a => {
+    const pct = max > 0 ? (a.plays / max * 100).toFixed(1) : 0;
+    html += `<div class="bar-row">
+      <div class="bar-label" title="${escape(a.artist)}">
+        <span class="artist-link" onclick="openArtistModal('${escape(a.artist)}')">${escape(a.artist)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill pink" style="width:${pct}%"></div></div>
+      <div class="bar-val">${fmt(a.plays)}</div>
+    </div>`;
+  });
+  document.getElementById('artists-bar-chart').innerHTML = html;
+})();
+
+// ── Artists by albums ranked list ────────────────────────────────────────────
+(function buildArtistAlbums() {
+  const data = STATS.top_artists_by_albums;
+  if (!data || !data.length) { document.getElementById('artists-album-list').innerHTML = '<div class="empty">No data</div>'; return; }
+  let html = '';
+  data.forEach((a, i) => {
+    html += `<div class="ranked-item rank-${i+1}">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-medal">${medal(i)}</div>
+      <div class="rank-info">
+        <div class="rank-name artist-link" onclick="openArtistModal('${escape(a.artist)}')">${escape(a.artist)}</div>
+        <div class="rank-sub">${a.track_count} tracks</div>
+      </div>
+      <div class="rank-plays">${a.album_count} <span style="font-size:11px;color:var(--muted);font-weight:400">albums</span></div>
+    </div>`;
+  });
+  document.getElementById('artists-album-list').innerHTML = html;
+})();
+
+// ── Tracks list + search ─────────────────────────────────────────────────────
+function renderTracksList(data) {
+  if (!data || !data.length) return '<div class="empty">No tracks found</div>';
+  return data.map((t, i) => `
+    <div class="ranked-item rank-${i+1}">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-medal">${medal(i)}</div>
+      <div class="rank-info">
+        <div class="rank-name">${escape(t.name)}</div>
+        <div class="rank-sub">${escape(t.artist)} — ${escape(t.album)}</div>
+      </div>
+      <div class="rank-plays">${fmt(t.plays)}</div>
+    </div>`).join('');
+}
+document.getElementById('tracks-list').innerHTML = renderTracksList(STATS.top_tracks_by_plays);
+function filterTracks() {
+  const q = document.getElementById('tracks-search').value.toLowerCase();
+  const filtered = STATS.top_tracks_by_plays.filter(t =>
+    t.name.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) || t.album.toLowerCase().includes(q)
+  );
+  document.getElementById('tracks-list').innerHTML = renderTracksList(filtered);
+}
+
+// ── Genre bar chart ───────────────────────────────────────────────────────────
+(function buildGenreChart() {
+  const data = STATS.genre_breakdown;
+  if (!data || !data.length) { document.getElementById('genre-chart').innerHTML = '<div class="empty">No data</div>'; return; }
+  const max = data[0].plays;
+  let html = '';
+  data.slice(0, 15).forEach(g => {
+    const pct = max > 0 ? (g.plays / max * 100).toFixed(1) : 0;
+    html += `<div class="bar-row">
+      <div class="bar-label" title="${escape(g.genre)}">${escape(g.genre)}</div>
+      <div class="bar-track"><div class="bar-fill cyan" style="width:${pct}%"></div></div>
+      <div class="bar-val">${fmt(g.plays)}</div>
+    </div>`;
+  });
+  document.getElementById('genre-chart').innerHTML = html;
+})();
+
+// ── Decade bar chart ─────────────────────────────────────────────────────────
+(function buildDecadeChart() {
+  const data = STATS.decade_breakdown;
+  if (!data || !data.length) { document.getElementById('decade-chart').innerHTML = '<div class="empty">No data</div>'; return; }
+  const max = Math.max(...data.map(d => d.plays));
+  let html = '';
+  data.forEach(d => {
+    const pct = max > 0 ? (d.plays / max * 100).toFixed(1) : 0;
+    html += `<div class="bar-row">
+      <div class="bar-label">${d.decade}s</div>
+      <div class="bar-track"><div class="bar-fill purple" style="width:${pct}%"></div></div>
+      <div class="bar-val">${fmt(d.plays)}</div>
+    </div>`;
+  });
+  document.getElementById('decade-chart').innerHTML = html;
+})();
+
+// ── Year added bar chart ─────────────────────────────────────────────────────
+(function buildYearChart() {
+  const data = STATS.tracks_added_per_year;
+  if (!data || !data.length) { document.getElementById('year-chart').innerHTML = '<div class="empty">No data</div>'; return; }
+  const max = Math.max(...data.map(d => d.track_count));
+  let html = '';
+  data.forEach(d => {
+    const pct = max > 0 ? (d.track_count / max * 100).toFixed(1) : 0;
+    html += `<div class="bar-row">
+      <div class="bar-label">${d.year}</div>
+      <div class="bar-track"><div class="bar-fill teal" style="width:${pct}%"></div></div>
+      <div class="bar-val">${fmt(d.track_count)}</div>
+    </div>`;
+  });
+  document.getElementById('year-chart').innerHTML = html;
+})();
+
+// ── Five stars + search ───────────────────────────────────────────────────────
+function renderFiveStarsTable(data) {
+  if (!data || !data.length) return '<div class="empty">No five-star tracks found</div>';
+  const rows = data.map((t, i) => `<tr>
+    <td class="muted">${i+1}</td>
+    <td>${escape(t.name)}</td>
+    <td class="muted">${escape(t.artist)}</td>
+    <td class="muted">${escape(t.album)}</td>
+    <td class="num">${fmt(t.plays)}</td>
+    <td class="muted">${fmtMs(t.total_time_ms)}</td>
+  </tr>`).join('');
+  return `<table class="data-table">
+    <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Album</th><th>Plays</th><th>Dur</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+document.getElementById('fivestars-content').innerHTML = renderFiveStarsTable(STATS.five_star_tracks);
+function filterFiveStars() {
+  const q = document.getElementById('fivestars-search').value.toLowerCase();
+  const filtered = STATS.five_star_tracks.filter(t =>
+    t.name.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) || t.album.toLowerCase().includes(q)
+  );
+  document.getElementById('fivestars-content').innerHTML = renderFiveStarsTable(filtered);
+}
+
+// ── Skip shame + search ───────────────────────────────────────────────────────
+function renderSkipTable(data) {
+  if (!data || !data.length) return '<div class="empty">No skip data found (or no tracks qualify)</div>';
+  const rows = data.map((t, i) => {
+    const pct = (t.skip_ratio * 100).toFixed(0);
+    const cls = t.skip_ratio > 0.5 ? 'warn' : '';
+    return `<tr>
+      <td class="muted">${i+1}</td>
+      <td>${escape(t.name)}</td>
+      <td class="muted">${escape(t.artist)}</td>
+      <td class="num">${fmt(t.plays)}</td>
+      <td class="num">${fmt(t.skips)}</td>
+      <td class="pink-num ${cls}">${pct}%</td>
+    </tr>`;
+  }).join('');
+  return `<table class="data-table">
+    <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Plays</th><th>Skips</th><th>Skip %</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+document.getElementById('skipshame-content').innerHTML = renderSkipTable(STATS.skip_shame);
+function filterSkipShame() {
+  const q = document.getElementById('skipshame-search').value.toLowerCase();
+  const filtered = STATS.skip_shame.filter(t =>
+    t.name.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
+  );
+  document.getElementById('skipshame-content').innerHTML = renderSkipTable(filtered);
+}
+
+// ── Playlists + search ────────────────────────────────────────────────────────
+function renderPlaylists(data) {
+  if (!data || !data.length) return '<div class="empty">No user playlists found</div>';
+  return data.map(p => `
+    <div class="playlist-card">
+      <div class="playlist-name" title="${escape(p.name)}">${escape(p.name)}</div>
+      <div class="playlist-meta">
+        <div class="playlist-meta-item"><span class="playlist-meta-val">${fmt(p.track_count)}</span> <span class="playlist-meta-lbl">tracks</span></div>
+        <div class="playlist-meta-item"><span class="playlist-meta-val">${fmt(p.total_plays)}</span> <span class="playlist-meta-lbl">plays</span></div>
+      </div>
+      ${p.top_track ? `<div class="playlist-top">🔥 <span>${escape(p.top_track)}</span> — ${escape(p.top_artist)}</div>` : ''}
+    </div>`).join('');
+}
+document.getElementById('playlists-grid').innerHTML = renderPlaylists(STATS.playlists);
+function filterPlaylists() {
+  const q = document.getElementById('playlists-search').value.toLowerCase();
+  const filtered = STATS.playlists.filter(p => p.name.toLowerCase().includes(q));
+  document.getElementById('playlists-grid').innerHTML = renderPlaylists(filtered);
+}
+
+// ── Unheard + search ──────────────────────────────────────────────────────────
+function renderUnheard(data) {
+  if (!data || !data.length) return '<div class="empty">Every track has at least one play. Impressive.</div>';
+  const rows = data.map((t, i) => `<tr>
+    <td class="muted">${i+1}</td>
+    <td>${escape(t.name)}</td>
+    <td class="muted">${escape(t.artist)}</td>
+    <td class="muted">${escape(t.album)}</td>
+    <td class="muted">${t.year_added || '—'}</td>
+  </tr>`).join('');
+  return `<table class="data-table">
+    <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Album</th><th>Added</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+document.getElementById('unheard-content').innerHTML = renderUnheard(STATS.never_played);
+function filterUnheard() {
+  const q = document.getElementById('unheard-search').value.toLowerCase();
+  const filtered = STATS.never_played.filter(t =>
+    t.name.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) || t.album.toLowerCase().includes(q)
+  );
+  document.getElementById('unheard-content').innerHTML = renderUnheard(filtered);
+}
+</script>
+</body>
+</html>
