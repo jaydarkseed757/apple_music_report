@@ -1,0 +1,17 @@
+[package]
+name = "music-vault"
+version = "1.0.0"
+edition = "2021"
+
+[[bin]]
+name = "music-vault"
+path = "src/main.rs"
+
+[dependencies]
+plist      = "1"
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap       = { version = "4", features = ["derive"] }
+anyhow     = "1"
+libc        = "0.2"
+bincode     = "1"
