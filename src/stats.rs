@@ -77,6 +77,35 @@ pub struct NeverPlayedTrack {
     pub year_added: Option<i32>,
 }
 
+/// One album's worth of data for a favourite artist.
+#[derive(Serialize, Debug)]
+pub struct FavAlbum {
+    pub name: String,
+    pub track_count: usize,
+    pub total_plays: i64,
+    pub tracks: Vec<TrackStat>,
+}
+
+/// Full stats for a favourite artist.
+#[derive(Serialize, Debug)]
+pub struct FavArtistStats {
+    pub artist: String,
+    pub total_tracks: usize,
+    pub total_plays: i64,
+    pub five_star_count: usize,
+    pub five_star_tracks: Vec<TrackStat>,
+    pub albums: Vec<FavAlbum>,
+}
+
+/// One genre group for the Other Media tab (audiobooks, comedy, etc.).
+#[derive(Serialize, Debug)]
+pub struct OtherMediaGroup {
+    pub genre: String,
+    pub track_count: usize,
+    pub total_plays: i64,
+    pub albums: Vec<FavAlbum>,
+}
+
 /// Aggregated stats for a single user playlist.
 #[derive(Serialize, Debug)]
 pub struct PlaylistStat {
@@ -125,6 +154,8 @@ pub struct DashboardStats {
     // New tabs
     pub playlists: Vec<PlaylistStat>,
     pub never_played: Vec<NeverPlayedTrack>,
+    pub fav_artists: Vec<FavArtistStats>,
+    pub other_media: Vec<OtherMediaGroup>,
 }
 
 // ── Computation ───────────────────────────────────────────────────────────────
@@ -363,6 +394,81 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
         .collect();
     playlists.sort_by(|a, b| b.total_plays.cmp(&a.total_plays));
 
+    // ── Favourite artists ─────────────────────────────────────────────────────
+    let fav_names = ["Nine Inch Nails", "Type O Negative"];
+    let fav_artists: Vec<FavArtistStats> = fav_names.iter().map(|&target| {
+        let mut album_map: HashMap<String, Vec<TrackStat>> = HashMap::new();
+        for track in library.tracks.values() {
+            let artist = track.artist.clone().unwrap_or_default();
+            if artist.eq_ignore_ascii_case(target) {
+                let album = track.album.clone().unwrap_or_else(|| "Unknown Album".to_string());
+                let ts = TrackStat {
+                    name: track.name.clone().unwrap_or_else(|| "Unknown Track".to_string()),
+                    artist: artist.clone(),
+                    album: album.clone(),
+                    plays: track.play_count.unwrap_or(0),
+                    total_time_ms: track.total_time.unwrap_or(0),
+                    rating: track.rating.unwrap_or(0),
+                };
+                album_map.entry(album).or_default().push(ts);
+            }
+        }
+        let total_tracks: usize = album_map.values().map(|v| v.len()).sum();
+        let total_plays: i64 = album_map.values().flat_map(|v| v.iter()).map(|t| t.plays).sum();
+        let mut five_star_tracks: Vec<TrackStat> = album_map.values()
+            .flat_map(|v| v.iter())
+            .filter(|t| t.rating >= 100)
+            .cloned()
+            .collect();
+        five_star_tracks.sort_by(|a, b| b.plays.cmp(&a.plays));
+        let five_star_count = five_star_tracks.len();
+        let mut albums: Vec<FavAlbum> = album_map.into_iter().map(|(name, mut tracks)| {
+            tracks.sort_by(|a, b| b.plays.cmp(&a.plays));
+            let track_count = tracks.len();
+            let total_plays = tracks.iter().map(|t| t.plays).sum();
+            FavAlbum { name, track_count, total_plays, tracks }
+        }).collect();
+        albums.sort_by(|a, b| b.total_plays.cmp(&a.total_plays));
+        FavArtistStats { artist: target.to_string(), total_tracks, total_plays, five_star_count, five_star_tracks, albums }
+    }).collect();
+
+    // ── Other media (audiobooks, comedy, spoken word) ─────────────────────────
+    fn is_other_media(genre: &str) -> bool {
+        let g = genre.to_lowercase();
+        g.contains("audiobook") || g.contains("comedy") || g.contains("spoken") || g.contains("humor")
+    }
+    let mut other_media_map: HashMap<String, HashMap<String, Vec<TrackStat>>> = HashMap::new();
+    for track in library.tracks.values() {
+        let genre = track.genre.clone().unwrap_or_default();
+        if !is_other_media(&genre) { continue; }
+        let album = track.album.clone().unwrap_or_else(|| "Unknown Album".to_string());
+        let ts = TrackStat {
+            name: track.name.clone().unwrap_or_else(|| "Unknown Track".to_string()),
+            artist: track.artist.clone().unwrap_or_else(|| "Unknown Artist".to_string()),
+            album: album.clone(),
+            plays: track.play_count.unwrap_or(0),
+            total_time_ms: track.total_time.unwrap_or(0),
+            rating: track.rating.unwrap_or(0),
+        };
+        other_media_map.entry(genre).or_default().entry(album).or_default().push(ts);
+    }
+    let genre_order = ["Audiobook", "Comedy", "Standup Comedy"];
+    let mut other_media: Vec<OtherMediaGroup> = other_media_map.into_iter().map(|(genre, album_map)| {
+        let mut albums: Vec<FavAlbum> = album_map.into_iter().map(|(name, mut tracks)| {
+            tracks.sort_by(|a, b| a.name.cmp(&b.name));
+            let track_count = tracks.len();
+            let total_plays = tracks.iter().map(|t| t.plays).sum();
+            FavAlbum { name, track_count, total_plays, tracks }
+        }).collect();
+        albums.sort_by(|a, b| b.total_plays.cmp(&a.total_plays));
+        let track_count = albums.iter().map(|a| a.track_count).sum();
+        let total_plays = albums.iter().map(|a| a.total_plays).sum();
+        OtherMediaGroup { genre, track_count, total_plays, albums }
+    }).collect();
+    other_media.sort_by_key(|g| {
+        genre_order.iter().position(|&o| o.eq_ignore_ascii_case(&g.genre)).unwrap_or(99)
+    });
+
     DashboardStats {
         total_tracks: library.tracks.len(),
         unique_artists: unique_artists_set.len(),
@@ -384,5 +490,7 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
         skip_shame: skip_stats,
         playlists,
         never_played,
+        fav_artists,
+        other_media,
     }
 }

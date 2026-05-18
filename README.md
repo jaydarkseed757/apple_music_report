@@ -10,7 +10,9 @@ A fast Rust CLI that reads your Apple Music library and generates a self-contain
 - **Tracks** — top 15 most-played with play counts and ratings
 - **Genres & Eras** — genre breakdown by plays, decade chart, and tracks-added-per-year timeline
 - **Five Stars** — every track you've rated 5 stars, sorted by plays
-- **Skip Shame** — tracks you've played 5+ times but keep skipping, ranked by skip ratio
+- **Playlists** — all user playlists sorted by total plays, with top track and artist per playlist
+- **Other Media** — audiobooks, comedy, and spoken-word items grouped by genre with expandable track lists
+- **My Bands** — dedicated page for favourite artists (Nine Inch Nails and Type O Negative) showing stat summary, 5-star tracks, and full album breakdown
 
 ### Performance
 - **Binary cache** — after the first run, the parsed library is saved as a binary cache (`Library.xml.cache`) next to your XML file. Subsequent runs load from cache and complete in ~20ms instead of ~170ms. The cache is automatically invalidated and rebuilt whenever `Library.xml` is newer.
@@ -32,6 +34,8 @@ A fast Rust CLI that reads your Apple Music library and generates a self-contain
 3. Save the file — pass its path to this tool, or drop it in the current directory
 
 > The exported file is an iTunes/Apple plist XML, typically named `Library.xml`.
+>
+> **Export option greyed out?** Go to **Music → Settings → General** and uncheck **iCloud Music Library**, then try again.
 
 ## Build
 
@@ -85,7 +89,7 @@ The tool expects an Apple Music/iTunes `Library.xml` plist. Each track can inclu
 | `Genre` | string | Genre breakdown |
 | `Year` | integer | Decade chart |
 | `Play Count` | integer | All play-based rankings |
-| `Skip Count` | integer | Skip shame calculation |
+| `Skip Count` | integer | Skip count tracking |
 | `Rating` | integer | Five-star list (rating ≥ 100) |
 | `Total Time` | integer (ms) | Hours listened |
 | `Date Added` | date | Tracks-added-per-year chart |

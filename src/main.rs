@@ -16,7 +16,21 @@ const DEFAULT_PATHS: &[&str] = &[
 ];
 
 #[derive(Parser)]
-#[command(name = "music-vault", about = "Generate an HTML dashboard from your Apple Music Library.xml")]
+#[command(
+    name = "music-vault",
+    about = "Generate an HTML dashboard from your Apple Music Library.xml",
+    after_help = "EXPORTING YOUR LIBRARY:\n  \
+        Apple Music no longer exports Library.xml automatically. To generate it:\n  \
+        \n  \
+        1. Open Music.app\n  \
+        2. In the menu bar choose: File → Library → Export Library…\n  \
+        3. Save the file (default name: Library.xml)\n  \
+        4. Pass the path to this tool, or place it in the current directory\n  \
+        \n  \
+        NOTE: \"Share Library\" and iCloud Music Library must not interfere;\n  \
+        if the export option is greyed out, disable iCloud Music Library first\n  \
+        (Music → Settings → General → uncheck iCloud Music Library)."
+)]
 struct Cli {
     /// Path to Library.xml exported from Apple Music / iTunes.
     /// Defaults to ~/Music/Music/Music Library.xml if not provided.

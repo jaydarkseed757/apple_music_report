@@ -348,9 +348,9 @@
   <button class="tab-btn" data-tab="tracks">🎵 Tracks</button>
   <button class="tab-btn" data-tab="genres">🎸 Genres &amp; Eras</button>
   <button class="tab-btn" data-tab="fivestars">⭐ Five Stars</button>
-  <button class="tab-btn" data-tab="skipshame">😬 Skip Shame</button>
   <button class="tab-btn" data-tab="playlists">📂 Playlists</button>
-  <button class="tab-btn" data-tab="unheard">🔇 Unheard</button>
+  <button class="tab-btn" data-tab="othermedia">🎙️ Other Media</button>
+  <button class="tab-btn" data-tab="favbands">🖤 My Bands</button>
 </nav>
 
 <!-- ===== OVERVIEW ===== -->
@@ -419,14 +419,6 @@
   </div>
 </div>
 
-<!-- ===== SKIP SHAME ===== -->
-<div id="tab-skipshame" class="tab-content">
-  <div class="chart-card">
-    <h3><span class="dot" style="background:var(--pink)"></span> Skip Hall of Shame <span style="color:var(--muted);font-weight:400">ranked by skip ratio</span></h3>
-    <input class="search-input" id="skipshame-search" type="text" placeholder="Search skip shame…" oninput="filterSkipShame()">
-    <div id="skipshame-content"></div>
-  </div>
-</div>
 
 <!-- ===== PLAYLISTS ===== -->
 <div id="tab-playlists" class="tab-content">
@@ -437,13 +429,15 @@
   </div>
 </div>
 
-<!-- ===== UNHEARD ===== -->
-<div id="tab-unheard" class="tab-content">
-  <div class="chart-card">
-    <h3><span class="dot" style="background:var(--muted)"></span> The Unheard <span style="color:var(--muted);font-weight:400">tracks with zero plays</span></h3>
-    <input class="search-input" id="unheard-search" type="text" placeholder="Search unheard tracks…" oninput="filterUnheard()">
-    <div id="unheard-content"></div>
-  </div>
+
+<!-- ===== OTHER MEDIA ===== -->
+<div id="tab-othermedia" class="tab-content">
+  <div id="othermedia-content"></div>
+</div>
+
+<!-- ===== MY BANDS ===== -->
+<div id="tab-favbands" class="tab-content">
+  <div id="favbands-content"></div>
 </div>
 
 <!-- ===== ARTIST MODAL ===== -->
@@ -527,7 +521,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
     { label:'Played Time',      value: fmtHours(s.total_played_hours),  sub:'spent listening',       icon:'⏱️',  accent:'#22c55e' },
     { label:'Library Duration', value: fmtHours(s.total_library_hours), sub:'of music owned',        icon:'📚', accent:'#eab308' },
     { label:'Playlists',        value: fmt(s.playlists.length),         sub:'user playlists',        icon:'📂', accent:'#f97316' },
-    { label:'Unheard',          value: fmt(s.never_played.length),      sub:'zero plays',            icon:'🔇', accent:'#64748b' },
   ];
   const grid = document.getElementById('stat-grid');
   cards.forEach(c => {
@@ -726,34 +719,6 @@ function filterFiveStars() {
   document.getElementById('fivestars-content').innerHTML = renderFiveStarsTable(filtered);
 }
 
-// ── Skip shame + search ───────────────────────────────────────────────────────
-function renderSkipTable(data) {
-  if (!data || !data.length) return '<div class="empty">No skip data found (or no tracks qualify)</div>';
-  const rows = data.map((t, i) => {
-    const pct = (t.skip_ratio * 100).toFixed(0);
-    const cls = t.skip_ratio > 0.5 ? 'warn' : '';
-    return `<tr>
-      <td class="muted">${i+1}</td>
-      <td>${escape(t.name)}</td>
-      <td class="muted">${escape(t.artist)}</td>
-      <td class="num">${fmt(t.plays)}</td>
-      <td class="num">${fmt(t.skips)}</td>
-      <td class="pink-num ${cls}">${pct}%</td>
-    </tr>`;
-  }).join('');
-  return `<table class="data-table">
-    <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Plays</th><th>Skips</th><th>Skip %</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
-}
-document.getElementById('skipshame-content').innerHTML = renderSkipTable(STATS.skip_shame);
-function filterSkipShame() {
-  const q = document.getElementById('skipshame-search').value.toLowerCase();
-  const filtered = STATS.skip_shame.filter(t =>
-    t.name.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
-  );
-  document.getElementById('skipshame-content').innerHTML = renderSkipTable(filtered);
-}
 
 // ── Playlists + search ────────────────────────────────────────────────────────
 function renderPlaylists(data) {
@@ -775,29 +740,119 @@ function filterPlaylists() {
   document.getElementById('playlists-grid').innerHTML = renderPlaylists(filtered);
 }
 
-// ── Unheard + search ──────────────────────────────────────────────────────────
-function renderUnheard(data) {
-  if (!data || !data.length) return '<div class="empty">Every track has at least one play. Impressive.</div>';
-  const rows = data.map((t, i) => `<tr>
-    <td class="muted">${i+1}</td>
-    <td>${escape(t.name)}</td>
-    <td class="muted">${escape(t.artist)}</td>
-    <td class="muted">${escape(t.album)}</td>
-    <td class="muted">${t.year_added || '—'}</td>
-  </tr>`).join('');
-  return `<table class="data-table">
-    <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Album</th><th>Added</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
-}
-document.getElementById('unheard-content').innerHTML = renderUnheard(STATS.never_played);
-function filterUnheard() {
-  const q = document.getElementById('unheard-search').value.toLowerCase();
-  const filtered = STATS.never_played.filter(t =>
-    t.name.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) || t.album.toLowerCase().includes(q)
-  );
-  document.getElementById('unheard-content').innerHTML = renderUnheard(filtered);
-}
+
+// ── Other Media ───────────────────────────────────────────────────────────────
+(function buildOtherMedia() {
+  const groups = STATS.other_media || [];
+  if (!groups.length) {
+    document.getElementById('othermedia-content').innerHTML = '<div class="empty">No audiobooks or comedy found in your library.</div>';
+    return;
+  }
+  let html = '';
+  groups.forEach(g => {
+    const albumRows = g.albums.map((al, i) => {
+      const trackList = al.tracks.map(t =>
+        `<div style="padding:4px 0 4px 12px;border-left:2px solid var(--border);margin:4px 0;font-size:13px">
+          <span style="color:var(--text)">${escape(t.name)}</span>
+          <span class="num" style="float:right;color:var(--muted)">${fmt(t.plays)} plays</span>
+        </div>`
+      ).join('');
+      return `<tr>
+        <td class="muted">${i+1}</td>
+        <td>
+          <div style="font-weight:600">${escape(al.name)}</div>
+          <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">${al.track_count} track${al.track_count !== 1 ? 's' : ''}</summary>
+            <div style="margin-top:6px">${trackList}</div>
+          </details>
+        </td>
+        <td class="num">${fmt(al.total_plays)}</td>
+      </tr>`;
+    }).join('');
+    html += `<div class="chart-card" style="margin-bottom:24px">
+      <h3 style="margin-bottom:18px"><span class="dot" style="background:var(--blue)"></span> ${escape(g.genre)}
+        <span style="color:var(--muted);font-weight:400;font-size:13px">${fmt(g.track_count)} tracks · ${fmt(g.total_plays)} plays</span>
+      </h3>
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Title / Album</th><th>Plays</th></tr></thead>
+        <tbody>${albumRows}</tbody>
+      </table>
+    </div>`;
+  });
+  document.getElementById('othermedia-content').innerHTML = html;
+})();
+
+// ── My Bands ──────────────────────────────────────────────────────────────────
+(function buildFavBands() {
+  const artists = STATS.fav_artists || [];
+  if (!artists.length) {
+    document.getElementById('favbands-content').innerHTML = '<div class="empty">No favourite artist data found.</div>';
+    return;
+  }
+
+  function pill(label, value) {
+    return `<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 20px;min-width:110px;text-align:center">
+      <div style="font-size:1.4rem;font-weight:700;color:var(--text)">${value}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">${label}</div>
+    </div>`;
+  }
+
+  let html = '';
+  artists.forEach(a => {
+    if (!a.total_tracks) {
+      html += `<div class="chart-card" style="margin-bottom:24px">
+        <div class="modal-title" style="margin-bottom:8px">${escape(a.artist)}</div>
+        <div class="empty">No tracks found in your library.</div>
+      </div>`;
+      return;
+    }
+
+    // stat pills
+    const pills = `<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px">
+      ${pill('Tracks', fmt(a.total_tracks))}
+      ${pill('Total Plays', fmt(a.total_plays))}
+      ${pill('Albums', fmt(a.albums.length))}
+      ${pill('5-Star Tracks', fmt(a.five_star_count))}
+    </div>`;
+
+    // 5-star tracks table (only if any)
+    let fiveStarSection = '';
+    if (a.five_star_tracks && a.five_star_tracks.length) {
+      const rows = a.five_star_tracks.map((t, i) => `<tr>
+        <td class="muted">${i+1}</td>
+        <td>${escape(t.name)}</td>
+        <td class="muted">${escape(t.album)}</td>
+        <td class="num">${fmt(t.plays)}</td>
+      </tr>`).join('');
+      fiveStarSection = `<h4 style="margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em">⭐ Five-Star Tracks</h4>
+      <table class="data-table" style="margin-bottom:24px">
+        <thead><tr><th>#</th><th>Title</th><th>Album</th><th>Plays</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+    }
+
+    // albums table
+    const albumRows = a.albums.map((al, i) => `<tr>
+      <td class="muted">${i+1}</td>
+      <td>${escape(al.name)}</td>
+      <td class="num">${fmt(al.track_count)}</td>
+      <td class="num">${fmt(al.total_plays)}</td>
+    </tr>`).join('');
+    const albumsSection = `<h4 style="margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em">💿 Albums</h4>
+    <table class="data-table">
+      <thead><tr><th>#</th><th>Album</th><th>Tracks</th><th>Plays</th></tr></thead>
+      <tbody>${albumRows}</tbody>
+    </table>`;
+
+    html += `<div class="chart-card" style="margin-bottom:24px">
+      <h3 style="margin-bottom:18px"><span class="dot" style="background:var(--pink)"></span> ${escape(a.artist)}</h3>
+      ${pills}
+      ${fiveStarSection}
+      ${albumsSection}
+    </div>`;
+  });
+
+  document.getElementById('favbands-content').innerHTML = html;
+})();
 </script>
 </body>
 </html>
