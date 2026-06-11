@@ -65,7 +65,8 @@ fn resolve_path(arg: Option<PathBuf>) -> anyhow::Result<PathBuf> {
 fn short_path(path: &std::path::Path) -> String {
     let home = std::env::var("HOME").unwrap_or_default();
     let s = path.display().to_string();
-    let s = if !home.is_empty() && s.starts_with(&home) {
+    // Match "$HOME/" (not bare $HOME) so /Users/jaybird doesn't collapse to ~bird
+    let s = if !home.is_empty() && s.starts_with(&format!("{home}/")) {
         format!("~{}", &s[home.len()..])
     } else {
         s
@@ -142,7 +143,7 @@ fn main() -> anyhow::Result<()> {
     if let Some(t) = &s.obsession {
         println!("  Obsession    {} — {} ({} plays)", t.name, t.artist, t.plays);
     }
-    println!("  Rated ★★★★★  {} tracks · {} skip-shame tracks", s.five_star_tracks.len(), s.skip_shame.len());
+    println!("  Rated ★★★★★  {} tracks", s.five_star_tracks.len());
     println!();
     println!("  Output → {}", output_path);
     println!("  Done in {} · Peak RSS {:.1} MB", elapsed_str, rss);

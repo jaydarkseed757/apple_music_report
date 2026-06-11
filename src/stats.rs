@@ -50,15 +50,6 @@ pub struct YearStat {
     pub track_count: usize,
 }
 
-#[derive(Serialize, Debug)]
-pub struct SkipStat {
-    pub name: String,
-    pub artist: String,
-    pub plays: i64,
-    pub skips: i64,
-    pub skip_ratio: f64,
-}
-
 // ── New output structs ────────────────────────────────────────────────────────
 
 /// Count of tracks per star rating (0 = unrated, 1–5 = rated).
@@ -66,15 +57,6 @@ pub struct SkipStat {
 pub struct RatingBucket {
     pub stars: u8,
     pub count: usize,
-}
-
-/// A track that has never been played.
-#[derive(Serialize, Debug)]
-pub struct NeverPlayedTrack {
-    pub name: String,
-    pub artist: String,
-    pub album: String,
-    pub year_added: Option<i32>,
 }
 
 /// One album's worth of data for a favourite artist.
@@ -147,13 +129,11 @@ pub struct DashboardStats {
     pub decade_breakdown: Vec<DecadeStat>,
     pub tracks_added_per_year: Vec<YearStat>,
 
-    // Five stars / Skip shame
+    // Five stars
     pub five_star_tracks: Vec<TrackStat>,
-    pub skip_shame: Vec<SkipStat>,
 
     // New tabs
     pub playlists: Vec<PlaylistStat>,
-    pub never_played: Vec<NeverPlayedTrack>,
     pub fav_artists: Vec<FavArtistStats>,
     pub other_media: Vec<OtherMediaGroup>,
 }
@@ -175,9 +155,7 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
     let mut unique_artists_set: HashSet<String> = HashSet::new();
 
     let mut track_stats: Vec<TrackStat> = Vec::new();
-    let mut skip_stats: Vec<SkipStat> = Vec::new();
     let mut five_star_stats: Vec<TrackStat> = Vec::new();
-    let mut never_played: Vec<NeverPlayedTrack> = Vec::new();
 
     // Rating buckets: index = stars (0–5)
     let mut rating_counts = [0usize; 6];
@@ -187,7 +165,6 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
 
     for track in library.tracks.values() {
         let plays       = track.play_count.unwrap_or(0);
-        let skips       = track.skip_count.unwrap_or(0);
         let duration_ms = track.total_time.unwrap_or(0);
         let rating      = track.rating.unwrap_or(0);
         let name   = track.name.clone().unwrap_or_else(|| "Unknown Track".to_string());
@@ -250,21 +227,6 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
         let ts = TrackStat { name: name.clone(), artist: artist.clone(), album: album.clone(), plays, total_time_ms: duration_ms, rating };
 
         if rating >= 100 { five_star_stats.push(ts.clone()); }
-
-        if plays >= 5 && skips > 0 {
-            skip_stats.push(SkipStat {
-                name: name.clone(), artist: artist.clone(),
-                plays, skips, skip_ratio: skips as f64 / plays as f64,
-            });
-        }
-
-        if plays == 0 {
-            let year_added = track.date_added.as_ref().and_then(|d| {
-                let s = d.to_xml_format();
-                s.get(..4)?.parse::<i32>().ok()
-            });
-            never_played.push(NeverPlayedTrack { name: name.clone(), artist: artist.clone(), album: album.clone(), year_added });
-        }
 
         // Recently added: keep all with a date, sort later
         if let Some(date) = &track.date_added {
@@ -347,12 +309,8 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
     dated_tracks.sort_by(|a, b| b.0.cmp(&a.0));
     let recently_added: Vec<TrackStat> = dated_tracks.into_iter().map(|(_, ts)| ts).take(20).collect();
 
-    // ── Never played ─────────────────────────────────────────────────────────
-    never_played.sort_by(|a, b| a.artist.cmp(&b.artist).then(a.name.cmp(&b.name)));
-
-    // ── Five star / skip shame ────────────────────────────────────────────────
+    // ── Five star ─────────────────────────────────────────────────────────────
     five_star_stats.sort_by(|a, b| b.plays.cmp(&a.plays));
-    skip_stats.sort_by(|a, b| b.skip_ratio.partial_cmp(&a.skip_ratio).unwrap_or(std::cmp::Ordering::Equal));
 
     // ── Playlists ─────────────────────────────────────────────────────────────
     let mut playlists: Vec<PlaylistStat> = library.playlists.iter()
@@ -394,25 +352,38 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
         .collect();
     playlists.sort_by(|a, b| b.total_plays.cmp(&a.total_plays));
 
-    // ── Favourite artists ─────────────────────────────────────────────────────
+    // ── Favourite artists + other media (single shared pass) ─────────────────
     let fav_names = ["Nine Inch Nails", "Type O Negative"];
-    let fav_artists: Vec<FavArtistStats> = fav_names.iter().map(|&target| {
-        let mut album_map: HashMap<String, Vec<TrackStat>> = HashMap::new();
-        for track in library.tracks.values() {
-            let artist = track.artist.clone().unwrap_or_default();
-            if artist.eq_ignore_ascii_case(target) {
-                let album = track.album.clone().unwrap_or_else(|| "Unknown Album".to_string());
-                let ts = TrackStat {
-                    name: track.name.clone().unwrap_or_else(|| "Unknown Track".to_string()),
-                    artist: artist.clone(),
-                    album: album.clone(),
-                    plays: track.play_count.unwrap_or(0),
-                    total_time_ms: track.total_time.unwrap_or(0),
-                    rating: track.rating.unwrap_or(0),
-                };
-                album_map.entry(album).or_default().push(ts);
-            }
+    fn is_other_media(genre: &str) -> bool {
+        let g = genre.to_lowercase();
+        g.contains("audiobook") || g.contains("comedy") || g.contains("spoken") || g.contains("humor")
+    }
+    let mut fav_album_maps: Vec<HashMap<String, Vec<TrackStat>>> = vec![HashMap::new(); fav_names.len()];
+    let mut other_media_map: HashMap<String, HashMap<String, Vec<TrackStat>>> = HashMap::new();
+    for track in library.tracks.values() {
+        let artist = track.artist.clone().unwrap_or_default();
+        let genre = track.genre.clone().unwrap_or_default();
+        let fav_idx = fav_names.iter().position(|f| artist.eq_ignore_ascii_case(f));
+        let other = is_other_media(&genre);
+        if fav_idx.is_none() && !other { continue; }
+        let album = track.album.clone().unwrap_or_else(|| "Unknown Album".to_string());
+        let ts = TrackStat {
+            name: track.name.clone().unwrap_or_else(|| "Unknown Track".to_string()),
+            artist: if artist.is_empty() { "Unknown Artist".to_string() } else { artist },
+            album: album.clone(),
+            plays: track.play_count.unwrap_or(0),
+            total_time_ms: track.total_time.unwrap_or(0),
+            rating: track.rating.unwrap_or(0),
+        };
+        if let Some(i) = fav_idx {
+            fav_album_maps[i].entry(album.clone()).or_default().push(ts.clone());
         }
+        if other {
+            other_media_map.entry(genre).or_default().entry(album).or_default().push(ts);
+        }
+    }
+
+    let fav_artists: Vec<FavArtistStats> = fav_names.iter().zip(fav_album_maps).map(|(&target, album_map)| {
         let total_tracks: usize = album_map.values().map(|v| v.len()).sum();
         let total_plays: i64 = album_map.values().flat_map(|v| v.iter()).map(|t| t.plays).sum();
         let mut five_star_tracks: Vec<TrackStat> = album_map.values()
@@ -433,25 +404,6 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
     }).collect();
 
     // ── Other media (audiobooks, comedy, spoken word) ─────────────────────────
-    fn is_other_media(genre: &str) -> bool {
-        let g = genre.to_lowercase();
-        g.contains("audiobook") || g.contains("comedy") || g.contains("spoken") || g.contains("humor")
-    }
-    let mut other_media_map: HashMap<String, HashMap<String, Vec<TrackStat>>> = HashMap::new();
-    for track in library.tracks.values() {
-        let genre = track.genre.clone().unwrap_or_default();
-        if !is_other_media(&genre) { continue; }
-        let album = track.album.clone().unwrap_or_else(|| "Unknown Album".to_string());
-        let ts = TrackStat {
-            name: track.name.clone().unwrap_or_else(|| "Unknown Track".to_string()),
-            artist: track.artist.clone().unwrap_or_else(|| "Unknown Artist".to_string()),
-            album: album.clone(),
-            plays: track.play_count.unwrap_or(0),
-            total_time_ms: track.total_time.unwrap_or(0),
-            rating: track.rating.unwrap_or(0),
-        };
-        other_media_map.entry(genre).or_default().entry(album).or_default().push(ts);
-    }
     let genre_order = ["Audiobook", "Comedy", "Standup Comedy"];
     let mut other_media: Vec<OtherMediaGroup> = other_media_map.into_iter().map(|(genre, album_map)| {
         let mut albums: Vec<FavAlbum> = album_map.into_iter().map(|(name, mut tracks)| {
@@ -487,9 +439,7 @@ pub fn compute_stats(library: &Library) -> DashboardStats {
         decade_breakdown,
         tracks_added_per_year,
         five_star_tracks: five_star_stats,
-        skip_shame: skip_stats,
         playlists,
-        never_played,
         fav_artists,
         other_media,
     }

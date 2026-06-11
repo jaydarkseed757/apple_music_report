@@ -478,6 +478,9 @@ function medal(i) { return ['🥇','🥈','🥉'][i] || ''; }
 function escape(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+// Escape for embedding inside a single-quoted JS string in an inline handler.
+// Apply BEFORE escape(): &#39; would be decoded back to ' by the HTML parser.
+function jsStr(s) { return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
 function stars(n) { return n === 0 ? 'Unrated' : '★'.repeat(n) + '☆'.repeat(5 - n); }
 
 function renderTrackTable(data) {
@@ -592,7 +595,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
     const pct = max > 0 ? (a.plays / max * 100).toFixed(1) : 0;
     html += `<div class="bar-row">
       <div class="bar-label" title="${escape(a.artist)}">
-        <span class="artist-link" onclick="openArtistModal('${escape(a.artist)}')">${escape(a.artist)}</span>
+        <span class="artist-link" onclick="openArtistModal('${escape(jsStr(a.artist))}')">${escape(a.artist)}</span>
       </div>
       <div class="bar-track"><div class="bar-fill pink" style="width:${pct}%"></div></div>
       <div class="bar-val">${fmt(a.plays)}</div>
@@ -611,7 +614,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
       <div class="rank-num">${i+1}</div>
       <div class="rank-medal">${medal(i)}</div>
       <div class="rank-info">
-        <div class="rank-name artist-link" onclick="openArtistModal('${escape(a.artist)}')">${escape(a.artist)}</div>
+        <div class="rank-name artist-link" onclick="openArtistModal('${escape(jsStr(a.artist))}')">${escape(a.artist)}</div>
         <div class="rank-sub">${a.track_count} tracks</div>
       </div>
       <div class="rank-plays">${a.album_count} <span style="font-size:11px;color:var(--muted);font-weight:400">albums</span></div>

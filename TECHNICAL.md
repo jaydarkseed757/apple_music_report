@@ -49,7 +49,7 @@ Cache invalidation is purely mtime-based: if `Library.xml` is newer than `Librar
 Computes everything the dashboard needs from the parsed library.
 
 **Single pass**  
-All per-track work (plays, ratings, genre tallies, decade bucketing, year-added tracking, skip stats, never-played, recently-added buffering) happens in one loop over `library.tracks.values()`. Derived aggregations (top artists, album counts, sorted lists) are built after the loop from the maps populated during it.
+All per-track work (plays, ratings, genre tallies, decade bucketing, year-added tracking, recently-added buffering) happens in one loop over `library.tracks.values()`. A second shared pass collects favourite-artist and other-media tracks together. Derived aggregations (top artists, album counts, sorted lists) are built after the loop from the maps populated during it.
 
 **Rating scale**  
 Apple stores ratings as integers: 0 = unrated, 20 = ★, 40 = ★★, 60 = ★★★, 80 = ★★★★, 100 = ★★★★★. A track is "five star" when `rating >= 100`.
